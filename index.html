@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>POPGROUP 思路｜互動式教學（虛構資料版）</title>
+<style>
+:root{
+  --bg:#0c1224; --panel:#111936; --ink:#eaf0ff; --muted:#a8b0c9; --accent:#7aa2ff; --line:#24305e;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#0c1224,#0a0f1d);color:var(--ink);font:15.5px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Noto Sans TC,sans-serif}
+header{position:sticky;top:0;z-index:9;background:rgba(12,18,36,.85);backdrop-filter:blur(8px);border-bottom:1px solid #1b254b}
+.wrap{max-width:1280px;margin:0 auto;padding:14px 18px}
+main{max-width:1280px;margin:0 auto;padding:16px 18px;display:grid;grid-template-columns:330px 1fr 360px;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.pad{padding:14px}
+.card h2{margin:0 0 8px 0;font-size:18px}
+.card h3{margin:10px 0 6px 0;font-size:15px;color:#cdd7ff}
+.grid{display:grid;gap:10px}
+.grid.cols-2{grid-template-columns:1fr 1fr}
+label{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px}
+input[type=number],select{width:140px;background:#0b1330;border:1px solid #213063;color:var(--ink);border-radius:10px;padding:6px 8px}
+input[type=range]{width:160px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2b64ff,#1a46d7);border:0;color:white;padding:9px 12px;border-radius:12px;font-weight:600;cursor:pointer}
+.btn.ghost{background:#16224a}
+.small{font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.leg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#c7d1ff}
+.dot{width:10px;height:10px;border-radius:50%}
+.blue{background:#4e8cff}.orange{background:#ff9a3c}.green{background:#2ecc71}.pink{background:#ff6fb1}
+hr{border:none;border-top:1px solid #1f2a53;margin:8px 0}
+summary{cursor:pointer}
+.kbd{font-family:ui-monospace,Consolas,Menlo,monospace;color:#bcd}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#0f1b3e;border:1px solid #283a78;color:#9fb2ff;font-size:12px}
+.alert{padding:10px;border-radius:12px;background:#0e1636;border:1px solid #243472}
+.tabbar{display:flex;gap:8px;margin-bottom:8px}
+.tabbar button{flex:1 1 auto;border:1px solid #243472;background:#0f1737;color:#cfe1ff;padding:8px;border-radius:10px;cursor:pointer}
+.tabbar button.active{background:#1a2a5e}
+pre{white-space:pre-wrap;word-break:break-word}
+</style>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+  window.MathJax = {tex:{inlineMath:[["$","$"],["\\(","\\)"]]}, svg:{fontCache:'global'}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 style="margin:0;font-size:22px">POPGROUP 思路｜互動式教學（虛構城市資料）</h1>
+    <div class="small">把人口（生/死/遷）、住戶/住宅、勞動力/就業用同一套假設串成可互相制約的供需迴圈；附「公式解釋」與「名詞解釋」面板。</div>
+  </div>
+</header>
+
+<main>
+  <!-- 控制面板 -->
+  <section class="card pad">
+    <h2>⚙️ 參數與城市樣本</h2>
+    <div class="grid">
+      <label>載入範例城市
+        <select id="preset">
+          <option value="riverdale">Riverdale（科學園新城）</option>
+          <option value="lakeside">Lakeside（濱湖旅遊城）</option>
+          <option value="hilltown">Hilltown（山城工業鎮）</option>
+        </select>
+      </label>
+      <label>情境（Scenario）
+        <select id="mode">
+          <option value="pop">Population-led（BAU）</option>
+          <option value="house">Housing-led（住宅主導）</option>
+          <option value="jobs">Employment-led（就業主導）</option>
+        </select>
+      </label>
+      <label>時域（年）<input type="number" id="years" min="5" max="40" value="20"></label>
+      <label>基期總人口（人）<input type="number" id="basePop" step="1000"></label>
+      <label>女性占比（%）<input type="number" id="femaleShare" min="40" max="60" step="0.5"></label>
+    </div>
+
+    <h3 class="badge">人口（生/死/遷）</h3>
+    <div class="grid cols-2">
+      <label>ASFR 倍率<input type="range" id="asfrScale" min="0.7" max="1.3" step="0.05" value="1"></label>
+      <label>ASMR 倍率<input type="range" id="asmrScale" min="0.7" max="1.3" step="0.05" value="1"></label>
+      <label>基準淨遷移（人/年）<input type="number" id="netMig" step="50"></label>
+      <label>遷移峰值年齡<input type="number" id="migPeak" min="18" max="38" step="1"></label>
+    </div>
+
+    <h3 class="badge">住戶 / 住宅</h3>
+    <div class="grid cols-2">
+      <label>HRR 倍率<input type="range" id="hrrScale" min="0.9" max="1.2" step="0.02" value="1"></label>
+      <label>空屋率目標（%）<input type="number" id="vacancy" min="0" max="15" step="0.5"></label>
+      <label class="houseOnly">年完工（戶/年）<input type="number" id="completions" step="50"></label>
+      <label class="houseOnly">年拆除（戶/年）<input type="number" id="demolish" step="10"></label>
+    </div>
+
+    <h3 class="badge">勞動力 / 就業</h3>
+    <div class="grid cols-2">
+      <label>EA 倍率<input type="range" id="eaScale" min="0.9" max="1.1" step="0.02" value="1"></label>
+      <label>失業率（%）<input type="number" id="unemp" min="1" max="15" step="0.5"></label>
+      <label class="jobsOnly">職位基期（Jobs）<input type="number" id="jobs0" step="100"></label>
+      <label class="jobsOnly">職位年增（/年）<input type="number" id="jobsGrow" step="50"></label>
+      <label class="jobsOnly">就業自給自足<input type="number" id="selfContain" min="0.6" max="1.2" step="0.05"></label>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn" id="run">▶ 重新計算</button>
+      <button class="btn ghost" id="randomCity">🎲 隨機生成樣本城市</button>
+      <button class="btn ghost" id="reset">↺ 回預設</button>
+    </div>
+    <div class="small" style="margin-top:6px">提示：切換情境會顯示該情境專屬參數（住宅或職位）。所有圖表與解釋面板即時更新。</div>
+  </section>
+
+  <!-- 圖表區 -->
+  <section class="card pad">
+    <h2>📈 結果與圖表</h2>
+    <div class="legend">
+      <span class="leg"><span class="dot blue"></span>人口/住戶/勞動力</span>
+      <span class="leg"><span class="dot orange"></span>住宅/職位/需求</span>
+      <span class="leg"><span class="dot green"></span>就業（受失業率影響）</span>
+      <span class="leg"><span class="dot pink"></span>模型淨遷移（內生調節）</span>
+    </div>
+    <div id="chartPop" style="height:280px"></div>
+    <div id="chartHouse" style="height:250px"></div>
+    <div id="chartJobs" style="height:250px"></div>
+    <div id="chartPyramid" style="height:340px"></div>
+  </section>
+
+  <!-- 教學解釋區 -->
+  <section class="card pad">
+    <h2>🧭 教學面板</h2>
+    <div class="tabbar">
+      <button id="tabExplain" class="active">公式解釋</button>
+      <button id="tabGloss">名詞解釋</button>
+      <button id="tabData">本次範例數據</button>
+      <button id="tabNarr">敘述總結</button>
+    </div>
+    <div id="panelExplain">
+      <div class="alert" id="explainText"></div>
+      <div class="small">點「重新計算」或調整參數，這裡會即時用你的數值生成對應的公式講解（MathJax 排版）。</div>
+    </div>
+    <div id="panelGloss" style="display:none">
+      <ul>
+        <li><strong>ASFR（年齡別生育率）</strong>：每個年齡組女性在一年內平均生育的機率或強度，用來估計出生數 \(B_t\)。</li>
+        <li><strong>ASMR（年齡別死亡率）</strong>：每個年齡組在一年內死亡的機率，用來計算 \(D_{a,t}\)。</li>
+        <li><strong>HRR（戶主率/家庭代表率）</strong>：特定年齡性別人口擔任戶長或形成住戶的比例，用來把人口轉為住戶數。</li>
+        <li><strong>空屋率（Vacancy）</strong>：住宅存量中無人居住的比例；\(\text{Dwellings}=\text{Households}/(1-\text{Vacancy})\)。</li>
+        <li><strong>EA（經濟活動率）</strong>：參與勞動市場的比例（就業+失業）；用來把人口轉為勞動力。</li>
+        <li><strong>失業率</strong>：勞動力中未就業者的比例；就業人數 \(\text{Employed}=\text{Labour}\,(1-\text{Unemp})\)。</li>
+        <li><strong>Jobs（職位數）</strong>：本地提供的工作崗位數；與就業人數比較決定是否需要以遷移補足。</li>
+        <li><strong>自給自足（Self-containment）</strong>：本地職位由本地居民填補的比率；越高表示通勤外流越少。</li>
+        <li><strong>淨遷移（Net Migration）</strong>：移入−移出的人數；本頁用遷移年齡型分配到各年齡組。</li>
+      </ul>
+    </div>
+    <div id="panelData" style="display:none">
+      <pre id="dataDump" class="kbd"></pre>
+    </div>
+
+    <!-- 敘述總結（依使用者文字） -->
+    <div id="panelNarr" style="display:none">
+      <div class="alert" style="max-height:420px; overflow:auto">
+        <h3 style="margin-top:0">三種情境的敘述總結（依你的文字版）</h3>
+
+        <h4>1) Population-led（BAU，現況延伸）</h4>
+        <h5>什麼時候會發生 / 何時使用</h5>
+        <ul>
+          <li>當前沒有已拍板的重大住宅或就業計畫，或你想要一條對照基線，看看「如果什麼都不特別施作，人口會自己怎麼走」。</li>
+          <li>政策前期評估、總量門檻（學校、醫療量能）、與其他方案比較的 baseline。</li>
+        </ul>
+        <h5>要回答的問題</h5>
+        <ul>
+          <li>未來 10–20 年人口與年齡結構會怎麼變？出生、死亡、淨遷移各占多大比重？</li>
+          <li>在這條自然路徑下，住戶數、住宅需求、勞動力與就業缺口大概是多少？</li>
+        </ul>
+        <h5>核心輸入</h5>
+        <ul>
+          <li>年齡×性別基期人口、ASFR/ASMR（生/死假設）、基準淨遷移（可用歷史平均或短期趨勢）。</li>
+          <li>可選：戶主率（HRR）、經濟活動率（EA）、失業率，用來把人口「帶出」住戶/勞動力。</li>
+        </ul>
+        <h5>模型機制</h5>
+        <p>先推人口（隊列分量法），再由人口派生住戶、住宅（以空屋率換算）與勞動力/就業；不強迫去滿足住宅或職位目標。</p>
+        <h5>虛構例子：城市 A（Greenfield）</h5>
+        <ul>
+          <li>基期人口 200,000；ASFR/ASMR 維持近五年均值；淨遷移 +300/年。</li>
+          <li>20 年後：總人口 ≈ 214,000（+7%）；65+ 比重由 15%→20%。</li>
+          <li>住戶數由 72,000→81,500；若空屋率 4%，對應住宅存量 ≈ 84,900。</li>
+          <li>勞動力 ≈ 112,000；按失業率 4%，就業 107,500。若本地職位 105,000，缺口小，通勤流量可吸收。</li>
+        </ul>
+
+        <hr/>
+
+        <h4>2) Housing-led（住宅主導）</h4>
+        <h5>什麼時候會發生 / 何時使用</h5>
+        <ul>
+          <li>地方已核定或擬定住宅供給路徑（每年完工/拆除、社宅目標、空屋率目標），要評估「需要引入多少人口？年齡結構會怎麼改？」</li>
+          <li>都市擴張、新市鎮／重劃區、TOD 大量供給、更新後住屋淨增等。</li>
+        </ul>
+        <h5>要回答的問題</h5>
+        <ul>
+          <li>給定「每年 X 戶完工、空屋率 Y%」，相容的人口與住戶是多少？需要多少淨遷移才能「住得滿」？</li>
+          <li>這樣的人口會帶來什麼教育、托育、交通等衝擊？</li>
+        </ul>
+        <h5>核心輸入</h5>
+        <ul>
+          <li>住宅完工/拆除路徑、空屋率目標、HRR（或平均戶規模）→ 由住戶推人口。</li>
+          <li>其餘生/死率可用國家生命表庫；遷移年齡型（通常 20–39 歲為主）。</li>
+        </ul>
+        <h5>模型機制</h5>
+        <p>先把住宅存量換成可容納住戶數（乘以 $1-\\text{空屋率}$）。以 HRR 反推「應有的人口」。若「應有人口 − 模型人口」為正，模型會透過淨遷移↑（按年齡型分布）去配平。</p>
+        <h5>虛構例子：城市 B（Harbor New Town）</h5>
+        <ul>
+          <li>住宅政策：未來 10 年每年完工 1,200 戶，拆除 100；空屋率目標 3%。</li>
+          <li>HRR 帶出住戶增加 → 需人口約 +2,500 人/年 才能消化新增住屋（平均戶規模 2.2、含少量機構戶調整）。</li>
+          <li>模型以遷移年齡型（峰值 28 歲）引入年輕家庭 → 學前與小學需求上升；若職位未同步成長，就業需仰賴通勤或追加產業配置。</li>
+        </ul>
+
+        <hr/>
+
+        <h4>3) Employment-led（就業主導）</h4>
+        <h5>什麼時候會發生 / 何時使用</h5>
+        <ul>
+          <li>已知或規劃中的產業/就業計畫（科學園區、資料中心、軍民合用基地、觀光園區擴張），要估算所需勞動力、人力來源與住宅需求。</li>
+          <li>區域經濟策略、招商選址、交通/通勤容量評估。</li>
+        </ul>
+        <h5>要回答的問題</h5>
+        <ul>
+          <li>給定未來職位數（Jobs）或行業別目標，若自給自足率（本地人填補本地職位比）要達到 Z，需要多少勞動力與人口？</li>
+          <li>需要的遷移規模與年齡結構如何？住宅與公共服務要配多少？</li>
+        </ul>
+        <h5>核心輸入</h5>
+        <ul>
+          <li>職位基期與年增、自給自足比（或通勤比）、EA 率、失業率 → 勞動力需求轉換為本地人口需求。</li>
+          <li>可搭配住宅路徑，檢查是否會出現住屋缺口。</li>
+        </ul>
+        <h5>模型機制</h5>
+        <p>先算就業需求 $\\big(\\text{Jobs}\\times\\text{自給自足}\\big)$ → 反推所需勞動力 $/(1-\\text{失業率})$ → 以 EA 率轉回人口。若人口不足，模型以淨遷移補足；遷移年齡型通常偏年輕，會拉動出生稍升。</p>
+        <h5>虛構例子：城市 C（Tech Valley）</h5>
+        <ul>
+          <li>2026–2035 新增職位 +8,000；自給自足目標 0.90；失業率 3.5%；EA 率加權後 ≈ 0.76。</li>
+          <li>需要本地就業 $=8{,}000\\times 0.90=7{,}200$；對應勞動力 $=7{,}200/(1-0.035)\\approx 7{,}460$。</li>
+          <li>轉為人口 $=7{,}460/0.76\\approx 9{,}815$；平均分布十年 → 每年需新增人口 ≈ 980 人（多為 22–39 歲）。</li>
+          <li>若現行住宅路徑只能容納 +600 人/年，則需：① 加碼完工（Housing-led 結合），或 ② 降自給自足、允許通勤外溢；否則租金壓力與空屋率將失衡。</li>
+        </ul>
+
+        <hr/>
+        <h5>常見決策節點與指標</h5>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr>
+              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">情境</th>
+              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">最常見觸發</th>
+              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">需要的關鍵輸入</th>
+              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">主要輸出</th>
+              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">風險/陷阱</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:6px">BAU</td>
+              <td style="padding:6px">做基線或法定中期預測</td>
+              <td style="padding:6px">ASFR/ASMR、基準淨遷移</td>
+              <td style="padding:6px">人口/住戶/勞動力自然演進</td>
+              <td style="padding:6px">忽略已知政策會低估或高估需求</td>
+            </tr>
+            <tr>
+              <td style="padding:6px">Housing-led</td>
+              <td style="padding:6px">大量完工/社宅/更新</td>
+              <td style="padding:6px">完工/拆除、空屋率、HRR</td>
+              <td style="padding:6px">反推人口與遷移需求</td>
+              <td style="padding:6px">住屋有了、就業不足→通勤加劇</td>
+            </tr>
+            <tr>
+              <td style="padding:6px">Employment-led</td>
+              <td style="padding:6px">產業/園區/大型設施</td>
+              <td style="padding:6px">Jobs 路徑、自給自足、EA、失業率</td>
+              <td style="padding:6px">反推勞動力→人口→住房需求</td>
+              <td style="padding:6px">人進來了、住屋不足→租金/擁擠</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h5 style="margin-top:10px">監測/校準建議</h5>
+        <ul>
+          <li><b>守恆</b>：地方淨遷移加總要與國家/區域一致（避免「憑空生人」）。</li>
+          <li><b>回溯驗證</b>：用 10 年前的假設回推 5 年前觀測，檢查偏差（MALPE/MAPE）。</li>
+          <li><b>敏感度</b>：對 HRR、EA、空屋率、Jobs 路徑做 ±10% 測試，標出容量瓶頸（學校、醫療、運輸）。</li>
+        </ul>
+
+        <h5>小結（怎麼選情境？）</h5>
+        <ul>
+          <li>先用 BAU 當基線，確定「不作為」會到哪裡。</li>
+          <li>若政策以供屋為主（新市鎮、社宅、更新）→ 主跑 Housing-led，檢查「要引入多少人」與學齡/托育需求。</li>
+          <li>若政策以促產為主（園區、重大設施）→ 主跑 Employment-led，估「要補進多少人」與相對的住屋/交通承載。</li>
+          <li>多數實務會把兩者一起上鎖（Derived Forecast）：以遷移當調節閥，讓人口—住戶—住宅—就業一致，並看看哪個環節成了真正的瓶頸。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap" style="color:#9db0e6;margin-bottom:40px">教學版僅供理解模型關係；實務請以在地生命表、遷移年齡型、HRR/EA 與規劃路徑替換，並進行回溯驗證與守恆檢查。</footer>
+
+<script>
+// =================== 虛構城市預設 ===================
+const presets = {
+  riverdale:{ basePop:320000, femaleShare:51, netMig:600, migPeak:27,
+    vacancy:3.0, completions:1200, demolish:120,
+    jobs0:150000, jobsGrow:900, selfContain:0.88 },
+  lakeside:{ basePop:210000, femaleShare:50, netMig:150, migPeak:29,
+    vacancy:5.0, completions:600, demolish:60,
+    jobs0:92000, jobsGrow:350, selfContain:0.82 },
+  hilltown:{ basePop:140000, femaleShare:49, netMig:-50, migPeak:25,
+    vacancy:7.0, completions:300, demolish:80,
+    jobs0:62000, jobsGrow:120, selfContain:0.94 }
+};
+
+// =================== 合成年齡結構與率值 ===================
+const ages = Array.from({length:17},(_,i)=>i*5);
+const ageLabels = ages.map(a=>`${a}-${a+4}`);
+function syntheticBasePop(total){
+  const w=[0.057,0.06,0.062,0.065,0.067,0.069,0.072,0.074,0.073,0.07,0.065,0.06,0.055,0.045,0.035,0.026,0.02];
+  const s=w.reduce((a,b)=>a+b,0); return w.map(v=>Math.round(total*(v/s)));
+}
+function asfrProfile(scale=1){
+  const base=[0,0,0,0.02,0.075,0.095,0.07,0.035,0.01,0.002,0,0,0,0,0,0,0,0];
+  return base.map(v=>v*scale);
+}
+function asmrProfile(scale=1){
+  const base=[0.002,0.0007,0.0005,0.0005,0.0006,0.0008,0.001,0.0015,0.002,0.003,0.0045,0.006,0.009,0.015,0.025,0.04,0.06];
+  return base.map(v=>v*scale);
+}
+function hrrProfile(scale=1){
+  const base=[0.01,0.02,0.06,0.12,0.22,0.33,0.43,0.48,0.5,0.48,0.45,0.42,0.4,0.35,0.28,0.2,0.12];
+  return base.map(v=>Math.min(0.95,v*scale));
+}
+function eaProfile(scale=1){
+  const base=[0,0.05,0.25,0.5,0.7,0.83,0.85,0.82,0.78,0.7,0.55,0.35,0.18,0.05,0.01,0,0];
+  return base.map(v=>Math.max(0,Math.min(0.95,v*scale)));
+}
+function migrationWeights(peakAge=28){
+  const mids = ages.map(a=>a+2.5), sigma=8.5;
+  const w=mids.map(m=>Math.exp(-0.5*Math.pow((m-peakAge)/sigma,2))); const s=w.reduce((a,b)=>a+b,0);
+  return w.map(x=>x/s);
+}
+
+// =================== 模擬核心（教學級近似） ===================
+function simulate(p){
+  const years=p.years; let pop=syntheticBasePop(p.basePop);
+  let dwell=Math.round(householdsFromPop(pop,p.hrrScale)/(1-p.vacancy));
+  let jobs=p.jobs0; const series={year:[],total:[],households:[],dwellings:[],labour:[],employed:[],jobs:[],netMigAdj:[]};
+
+  for(let t=0;t<=years;t++){
+    const females = pop.map(x=> Math.round(x*(p.femaleShare/100)));
+    const ASFR=asfrProfile(p.asfrScale), ASMR=asmrProfile(p.asmrScale);
+    const births = females.reduce((acc,f,i)=> acc + (ASFR[i]||0)*f/5, 0);
+    const deaths = pop.map((pp,i)=> pp*ASMR[i]);
+    let netMig = p.netMig; // 基準
+
+    if(p.mode==='house'){
+      if(t>0){ dwell = Math.max(0, dwell + p.completions - p.demolish); }
+      const needHH = dwell*(1-p.vacancy);
+      const curHH = householdsFromPop(pop,p.hrrScale);
+      const gapHH = needHH - curHH; const peopleNeeded = gapHH*2.2; // 教學用平均戶規模
+      netMig += 0.6*peopleNeeded; // 平滑接近目標
+    }
+    if(p.mode==='jobs'){
+      if(t>0){ jobs += p.jobsGrow; }
+      const labourNow = labourFromPop(pop,p.eaScale);
+      const employedNow = labourNow*(1-p.unemp);
+      const reqEmployed = jobs * p.selfContain; // 本地職位由本地居民承擔
+      const gap = reqEmployed - employedNow;
+      netMig += gap/0.75; // 以平均 EA 近似轉換為人口
+    }
+
+    const migW = migrationWeights(p.migPeak); const migByAge = migW.map(w=> w*netMig);
+
+    // 記錄當期統計
+    const labourN = labourFromPop(pop,p.eaScale); const employedN = labourN*(1-p.unemp);
+    series.year.push(t);
+    series.total.push(sum(pop));
+    const hhNow = householdsFromPop(pop,p.hrrScale);
+    if(p.mode!=='house' && t>0){ dwell = Math.round(hhNow/(1-p.vacancy)); }
+    series.households.push(hhNow); series.dwellings.push(dwell);
+    series.labour.push(labourN); series.employed.push(employedN); series.jobs.push(jobs);
+    series.netMigAdj.push(netMig);
+
+    // 前進一年：5歲齡組近似
+    const next = Array(pop.length).fill(0);
+    for(let i=0;i<pop.length;i++){
+      const stay = pop[i]*4/5, move=pop[i]*1/5;
+      const sAfter = Math.max(0, stay - deaths[i]*4/5);
+      const mAfter = Math.max(0, move - deaths[i]*1/5);
+      next[i]+= sAfter + migByAge[i]*4/5;
+      if(i<pop.length-1) next[i+1]+= mAfter + migByAge[i]*1/5;
+    }
+    next[0]+= births; pop = next.map(x=> Math.max(0,x));
+  }
+  return series;
+}
+
+function householdsFromPop(pop,hrrScale){
+  const HRR=hrrProfile(hrrScale); return pop.reduce((a,p,i)=> a + HRR[i]*p, 0);
+}
+function labourFromPop(pop,eaScale){
+  const EA=eaProfile(eaScale); return pop.reduce((a,p,i)=> a + EA[i]*p, 0);
+}
+const sum = arr=> arr.reduce((a,b)=>a+b,0);
+
+// =================== 視覺化 ===================
+function plotAll(series){
+  Plotly.react('chartPop', [
+    {x:series.year, y:series.total, name:'總人口', mode:'lines', line:{width:3}},
+    {x:series.year, y:series.households, name:'住戶數', mode:'lines', line:{dash:'dot', width:2}}
+  ], {paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',legend:{orientation:'h'},margin:{l:55,r:15,t:25,b:35},xaxis:{title:'年'},yaxis:{title:'人 / 戶',rangemode:'tozero'}},{responsive:true});
+
+  Plotly.react('chartHouse', [
+    {x:series.year, y:series.dwellings, name:'住宅存量（戶）', mode:'lines', line:{width:3,shape:'spline'}},
+    {x:series.year, y:series.netMigAdj, name:'模型淨遷移（人/年）', mode:'lines', yaxis:'y2', line:{dash:'dot',width:2}}
+  ], {paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',margin:{l:55,r:55,t:15,b:35},xaxis:{title:'年'},yaxis:{title:'住宅 / 人數',rangemode:'tozero'},yaxis2:{overlaying:'y',side:'right',title:'遷移（人/年）'}},{responsive:true});
+
+  Plotly.react('chartJobs', [
+    {x:series.year, y:series.jobs, name:'職位數（Jobs）', mode:'lines', line:{width:3}},
+    {x:series.year, y:series.labour, name:'勞動力', mode:'lines', line:{dash:'dot'}},
+    {x:series.year, y:series.employed, name:'就業人數', mode:'lines', line:{dash:'dash'}}
+  ], {paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',margin:{l:55,r:15,t:15,b:35},xaxis:{title:'年'},yaxis:{title:'人數',rangemode:'tozero'}},{responsive:true});
+
+  // 年齡金字塔（示範用：以期末總量生成合成年齡分布，男女各半）
+  const last=series.total.at(-1); const demo=syntheticBasePop(Math.round(last));
+  const males=demo.map(v=>-Math.round(v*0.5)), females=demo.map(v=>Math.round(v*0.5));
+  Plotly.react('chartPyramid', [
+    {x:males,y:ageLabels,name:'男',orientation:'h',type:'bar'},
+    {x:females,y:ageLabels,name:'女',orientation:'h',type:'bar'}
+  ], {barmode:'overlay',paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',margin:{l:60,r:20,t:15,b:30},xaxis:{title:'人數（負：男；正：女）'},yaxis:{title:'年齡組'}} ,{responsive:true});
+}
+
+// =================== 公式解釋產生器 ===================
+function generateExplain(p, series){
+  const t=series.year.at(-1);
+  const B='B_t=\\sum_{a=15}^{49}ASFR_{a,t}\\cdot FemalePop_{a,t}';
+  const D='D_{a,t}=ASMR_{a,t}\\cdot Pop_{a,t}';
+  const recur='Pop_{a+1,t+1}=Pop_{a,t}-D_{a,t}+M_{a,t}';
+  const HH='Households_t=\\sum_{a,s} HRR_{a,s,t}\\cdot Pop_{a,s,t}^{(private)}';
+  const Dw='Dwellings_t=Households_t/(1-Vacancy_t)';
+  const LF='LabourForce_t=\\sum_{a,s} EA_{a,s,t}\\cdot Pop_{a,s,t}';
+  const Emp='Employed_t=LabourForce_t\\,(1-UnempRate_t)';
+
+  let logic='Population-led：給定生/死/遷，推導住戶/住宅/勞動力。';
+  if(p.mode==='house') logic='Housing-led：給定完工/拆除與空屋率目標，反推住戶與人口，透過淨遷移配平。';
+  if(p.mode==='jobs') logic='Employment-led：給定職位路徑與自給自足比，反推勞動力與人口，透過淨遷移配平。';
+
+  const lastPop = Math.round(series.total.at(-1)).toLocaleString();
+  const lastHH = Math.round(series.households.at(-1)).toLocaleString();
+  const lastDw = Math.round(series.dwellings.at(-1)).toLocaleString();
+  const lastLF = Math.round(series.labour.at(-1)).toLocaleString();
+  const lastEmp = Math.round(series.employed.at(-1)).toLocaleString();
+  const lastJobs = Math.round(series.jobs.at(-1)).toLocaleString();
+  const lastMig = Math.round(series.netMigAdj.at(-1)).toLocaleString();
+
+  const html = `
+  <p><strong>情境邏輯：</strong>${logic}</p>
+  <p><strong>人口（隊列分量）</strong>：$${B}$，$${D}$，$${recur}$。</p>
+  <p><strong>住戶/住宅</strong>：$${HH}$，$${Dw}$。</p>
+  <p><strong>勞動力/就業</strong>：$${LF}$，$${Emp}$。</p>
+  <hr/>
+  <p><strong>期末（第 ${t} 年）關鍵數值：</strong>
+     總人口 <b>${lastPop}</b>；住戶 <b>${lastHH}</b>；住宅存量 <b>${lastDw}</b>；
+     勞動力 <b>${lastLF}</b>；就業 <b>${lastEmp}</b>；職位 <b>${lastJobs}</b>；模型淨遷移 <b>${lastMig}</b> 人/年。</p>
+  <p class="small">說明：本頁以合成率值示範，即時把你選的參數代入公式脈絡，讓「式子 ↔ 曲線」形成直覺連結。</p>
+  `;
+  const el=document.getElementById('explainText'); el.innerHTML=html; if(window.MathJax) MathJax.typesetPromise();
+}
+
+function dumpData(p, series){
+  const out={ params:p, snapshot:{ year:series.year.at(-1), total:series.total.at(-1), households:series.households.at(-1), dwellings:series.dwellings.at(-1), labour:series.labour.at(-1), employed:series.employed.at(-1), jobs:series.jobs.at(-1), netMig:series.netMigAdj.at(-1) } };
+  document.getElementById('dataDump').textContent = JSON.stringify(out, null, 2);
+}
+
+// =================== UI 綁定 ===================
+function applyPreset(key){
+  const k=presets[key];
+  document.getElementById('basePop').value=k.basePop;
+  document.getElementById('femaleShare').value=k.femaleShare;
+  document.getElementById('netMig').value=k.netMig;
+  document.getElementById('migPeak').value=k.migPeak;
+  document.getElementById('vacancy').value=k.vacancy;
+  document.getElementById('completions').value=k.completions;
+  document.getElementById('demolish').value=k.demolish;
+  document.getElementById('jobs0').value=k.jobs0;
+  document.getElementById('jobsGrow').value=k.jobsGrow;
+  document.getElementById('selfContain').value=k.selfContain;
+}
+function toggleFields(){
+  const mode=document.getElementById('mode').value;
+  document.querySelectorAll('.houseOnly').forEach(el=> el.style.display=(mode==='house')?'flex':'none');
+  document.querySelectorAll('.jobsOnly').forEach(el=> el.style.display=(mode==='jobs')?'flex':'none');
+}
+
+function getParams(){
+  return {
+    years:+document.getElementById('years').value,
+    basePop:+document.getElementById('basePop').value,
+    femaleShare:+document.getElementById('femaleShare').value,
+    mode:document.getElementById('mode').value,
+    asfrScale:+document.getElementById('asfrScale').value,
+    asmrScale:+document.getElementById('asmrScale').value,
+    netMig:+document.getElementById('netMig').value,
+    migPeak:+document.getElementById('migPeak').value,
+    hrrScale:+document.getElementById('hrrScale').value,
+    vacancy:+document.getElementById('vacancy').value/100,
+    completions:+document.getElementById('completions').value,
+    demolish:+document.getElementById('demolish').value,
+    eaScale:+document.getElementById('eaScale').value,
+    unemp:+document.getElementById('unemp').value/100,
+    jobs0:+document.getElementById('jobs0').value,
+    jobsGrow:+document.getElementById('jobsGrow').value,
+    selfContain:+document.getElementById('selfContain').value
+  };
+}
+
+function runAll(){
+  toggleFields(); const p=getParams(); const series=simulate(p); plotAll(series); generateExplain(p,series); dumpData(p,series);
+}
+
+function resetAll(){
+  document.getElementById('years').value=20; document.getElementById('asfrScale').value=1; document.getElementById('asmrScale').value=1; document.getElementById('hrrScale').value=1; document.getElementById('eaScale').value=1; document.getElementById('unemp').value=4.0; document.getElementById('mode').value='pop'; applyPreset('riverdale'); runAll();
+}
+
+function randomCity(){
+  const total = Math.round(100000 + Math.random()*300000);
+  const netMig = Math.round(-200 + Math.random()*1000);
+  const migPeak = Math.round(22 + Math.random()*10);
+  const vacancy = (2 + Math.random()*6).toFixed(1);
+  const completions = Math.round(200 + Math.random()*1500);
+  const demolish = Math.round(40 + Math.random()*150);
+  const jobs0 = Math.round(40000 + Math.random()*180000);
+  const jobsGrow = Math.round(100 + Math.random()*1000);
+  const selfContain = (0.75 + Math.random()*0.2).toFixed(2);
+  document.getElementById('basePop').value=total;
+  document.getElementById('femaleShare').value=(48+Math.random()*4).toFixed(1);
+  document.getElementById('netMig').value=netMig;
+  document.getElementById('migPeak').value=migPeak;
+  document.getElementById('vacancy').value=vacancy;
+  document.getElementById('completions').value=completions;
+  document.getElementById('demolish').value=demolish;
+  document.getElementById('jobs0').value=jobs0;
+  document.getElementById('jobsGrow').value=jobsGrow;
+  document.getElementById('selfContain').value=selfContain;
+}
+
+// Tabs
+function activateTab(which){
+  document.getElementById('tabExplain').classList.toggle('active', which==='explain');
+  document.getElementById('tabGloss').classList.toggle('active', which==='gloss');
+  document.getElementById('tabData').classList.toggle('active', which==='data');
+  document.getElementById('tabNarr').classList.toggle('active', which==='narr');
+  document.getElementById('panelExplain').style.display=(which==='explain')?'block':'none';
+  document.getElementById('panelGloss').style.display=(which==='gloss')?'block':'none';
+  document.getElementById('panelData').style.display=(which==='data')?'block':'none';
+  document.getElementById('panelNarr').style.display=(which==='narr')?'block':'none';
+}
+
+// Init
+window.addEventListener('load',()=>{
+  document.getElementById('preset').addEventListener('change', e=>{applyPreset(e.target.value); runAll();});
+  ['mode','years','basePop','femaleShare','asfrScale','asmrScale','netMig','migPeak','hrrScale','vacancy','completions','demolish','eaScale','unemp','jobs0','jobsGrow','selfContain']
+    .forEach(id=> document.getElementById(id).addEventListener('input', runAll));
+  document.getElementById('run').addEventListener('click', runAll);
+  document.getElementById('reset').addEventListener('click', resetAll);
+  document.getElementById('randomCity').addEventListener('click', ()=>{randomCity(); runAll();});
+  document.getElementById('tabExplain').addEventListener('click', ()=>activateTab('explain'));
+  document.getElementById('tabGloss').addEventListener('click', ()=>activateTab('gloss'));
+  document.getElementById('tabData').addEventListener('click', ()=>activateTab('data'));
+  document.getElementById('tabNarr').addEventListener('click', ()=>activateTab('narr'));
+
+  // default load
+  applyPreset('riverdale'); resetAll();
+});
+</script>
+</body>
+</html>
