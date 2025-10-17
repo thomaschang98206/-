@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>POPGROUP 思路｜互動式教學（虛構資料版）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>POPGROUP 思路｜互動式教學（行動版）</title>
 <style>
 :root{
   --bg:#0c1224; --panel:#111936; --ink:#eaf0ff; --muted:#a8b0c9; --accent:#7aa2ff; --line:#24305e;
@@ -39,18 +39,43 @@ summary{cursor:pointer}
 .tabbar button{flex:1 1 auto;border:1px solid #243472;background:#0f1737;color:#cfe1ff;padding:8px;border-radius:10px;cursor:pointer}
 .tabbar button.active{background:#1a2a5e}
 pre{white-space:pre-wrap;word-break:break-word}
+
+/* ======== iPhone 14 專用排版優化 (390×844) ======== */
+@media (max-width: 430px){
+  body{font:14px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Noto Sans TC,sans-serif}
+  .wrap{padding:10px 12px}
+  header .wrap{padding-top:8px;padding-bottom:8px}
+  header h1{font-size:18px;line-height:1.25;margin:0}
+  header .small{font-size:11.5px}
+  main{padding:12px;grid-template-columns:1fr;gap:12px}
+  .card{border-radius:14px}
+  .pad{padding:12px}
+  .card h2{font-size:16px}
+  .card h3{font-size:13px}
+  .grid.cols-2{grid-template-columns:1fr}
+  label{flex-direction:column;align-items:stretch;gap:6px}
+  input[type=number], select, input[type=range]{width:100%}
+  .tabbar{gap:6px}
+  .tabbar button{padding:8px 6px;font-size:13px}
+  .legend{gap:6px}
+  /* 圖表高度調整以免捲動太多 */
+  #chartPop{height:220px !important}
+  #chartHouse{height:200px !important}
+  #chartJobs{height:200px !important}
+  #chartPyramid{height:260px !important}
+}
 </style>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <script>
-  window.MathJax = {tex:{inlineMath:[["$","$"],["\\(","\\)"]]}, svg:{fontCache:'global'}};
+  window.MathJax = {tex:{inlineMath:[["$","$"],["\(","\)"]]}, svg:{fontCache:'global'}};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1 style="margin:0;font-size:22px">POPGROUP 思路｜互動式教學（虛構城市資料）</h1>
-    <div class="small">把人口（生/死/遷）、住戶/住宅、勞動力/就業用同一套假設串成可互相制約的供需迴圈；附「公式解釋」與「名詞解釋」面板。</div>
+    <h1 style="margin:0">POPGROUP 思路｜互動式教學（虛構城市資料）</h1>
+    <div class="small">行動裝置版：針對 iPhone 14 優化，單欄排版、表單全寬、圖表高度精簡。</div>
   </div>
 </header>
 
@@ -144,9 +169,9 @@ pre{white-space:pre-wrap;word-break:break-word}
         <li><strong>ASFR（年齡別生育率）</strong>：每個年齡組女性在一年內平均生育的機率或強度，用來估計出生數 \(B_t\)。</li>
         <li><strong>ASMR（年齡別死亡率）</strong>：每個年齡組在一年內死亡的機率，用來計算 \(D_{a,t}\)。</li>
         <li><strong>HRR（戶主率/家庭代表率）</strong>：特定年齡性別人口擔任戶長或形成住戶的比例，用來把人口轉為住戶數。</li>
-        <li><strong>空屋率（Vacancy）</strong>：住宅存量中無人居住的比例；\(\text{Dwellings}=\text{Households}/(1-\text{Vacancy})\)。</li>
+        <li><strong>空屋率（Vacancy）</strong>：住宅存量中無人居住的比例；\(	ext{Dwellings}=	ext{Households}/(1-	ext{Vacancy})\)。</li>
         <li><strong>EA（經濟活動率）</strong>：參與勞動市場的比例（就業+失業）；用來把人口轉為勞動力。</li>
-        <li><strong>失業率</strong>：勞動力中未就業者的比例；就業人數 \(\text{Employed}=\text{Labour}\,(1-\text{Unemp})\)。</li>
+        <li><strong>失業率</strong>：勞動力中未就業者的比例；就業人數 \(	ext{Employed}=	ext{Labour}\,(1-	ext{Unemp})\)。</li>
         <li><strong>Jobs（職位數）</strong>：本地提供的工作崗位數；與就業人數比較決定是否需要以遷移補足。</li>
         <li><strong>自給自足（Self-containment）</strong>：本地職位由本地居民填補的比率；越高表示通勤外流越少。</li>
         <li><strong>淨遷移（Net Migration）</strong>：移入−移出的人數；本頁用遷移年齡型分配到各年齡組。</li>
@@ -156,144 +181,9 @@ pre{white-space:pre-wrap;word-break:break-word}
       <pre id="dataDump" class="kbd"></pre>
     </div>
 
-    <!-- 敘述總結（依使用者文字） -->
+    <!-- 敘述總結 -->
     <div id="panelNarr" style="display:none">
-      <div class="alert" style="max-height:420px; overflow:auto">
-        <h3 style="margin-top:0">三種情境的敘述總結（依你的文字版）</h3>
-
-        <h4>1) Population-led（BAU，現況延伸）</h4>
-        <h5>什麼時候會發生 / 何時使用</h5>
-        <ul>
-          <li>當前沒有已拍板的重大住宅或就業計畫，或你想要一條對照基線，看看「如果什麼都不特別施作，人口會自己怎麼走」。</li>
-          <li>政策前期評估、總量門檻（學校、醫療量能）、與其他方案比較的 baseline。</li>
-        </ul>
-        <h5>要回答的問題</h5>
-        <ul>
-          <li>未來 10–20 年人口與年齡結構會怎麼變？出生、死亡、淨遷移各占多大比重？</li>
-          <li>在這條自然路徑下，住戶數、住宅需求、勞動力與就業缺口大概是多少？</li>
-        </ul>
-        <h5>核心輸入</h5>
-        <ul>
-          <li>年齡×性別基期人口、ASFR/ASMR（生/死假設）、基準淨遷移（可用歷史平均或短期趨勢）。</li>
-          <li>可選：戶主率（HRR）、經濟活動率（EA）、失業率，用來把人口「帶出」住戶/勞動力。</li>
-        </ul>
-        <h5>模型機制</h5>
-        <p>先推人口（隊列分量法），再由人口派生住戶、住宅（以空屋率換算）與勞動力/就業；不強迫去滿足住宅或職位目標。</p>
-        <h5>虛構例子：城市 A（Greenfield）</h5>
-        <ul>
-          <li>基期人口 200,000；ASFR/ASMR 維持近五年均值；淨遷移 +300/年。</li>
-          <li>20 年後：總人口 ≈ 214,000（+7%）；65+ 比重由 15%→20%。</li>
-          <li>住戶數由 72,000→81,500；若空屋率 4%，對應住宅存量 ≈ 84,900。</li>
-          <li>勞動力 ≈ 112,000；按失業率 4%，就業 107,500。若本地職位 105,000，缺口小，通勤流量可吸收。</li>
-        </ul>
-
-        <hr/>
-
-        <h4>2) Housing-led（住宅主導）</h4>
-        <h5>什麼時候會發生 / 何時使用</h5>
-        <ul>
-          <li>地方已核定或擬定住宅供給路徑（每年完工/拆除、社宅目標、空屋率目標），要評估「需要引入多少人口？年齡結構會怎麼改？」</li>
-          <li>都市擴張、新市鎮／重劃區、TOD 大量供給、更新後住屋淨增等。</li>
-        </ul>
-        <h5>要回答的問題</h5>
-        <ul>
-          <li>給定「每年 X 戶完工、空屋率 Y%」，相容的人口與住戶是多少？需要多少淨遷移才能「住得滿」？</li>
-          <li>這樣的人口會帶來什麼教育、托育、交通等衝擊？</li>
-        </ul>
-        <h5>核心輸入</h5>
-        <ul>
-          <li>住宅完工/拆除路徑、空屋率目標、HRR（或平均戶規模）→ 由住戶推人口。</li>
-          <li>其餘生/死率可用國家生命表庫；遷移年齡型（通常 20–39 歲為主）。</li>
-        </ul>
-        <h5>模型機制</h5>
-        <p>先把住宅存量換成可容納住戶數（乘以 $1-\\text{空屋率}$）。以 HRR 反推「應有的人口」。若「應有人口 − 模型人口」為正，模型會透過淨遷移↑（按年齡型分布）去配平。</p>
-        <h5>虛構例子：城市 B（Harbor New Town）</h5>
-        <ul>
-          <li>住宅政策：未來 10 年每年完工 1,200 戶，拆除 100；空屋率目標 3%。</li>
-          <li>HRR 帶出住戶增加 → 需人口約 +2,500 人/年 才能消化新增住屋（平均戶規模 2.2、含少量機構戶調整）。</li>
-          <li>模型以遷移年齡型（峰值 28 歲）引入年輕家庭 → 學前與小學需求上升；若職位未同步成長，就業需仰賴通勤或追加產業配置。</li>
-        </ul>
-
-        <hr/>
-
-        <h4>3) Employment-led（就業主導）</h4>
-        <h5>什麼時候會發生 / 何時使用</h5>
-        <ul>
-          <li>已知或規劃中的產業/就業計畫（科學園區、資料中心、軍民合用基地、觀光園區擴張），要估算所需勞動力、人力來源與住宅需求。</li>
-          <li>區域經濟策略、招商選址、交通/通勤容量評估。</li>
-        </ul>
-        <h5>要回答的問題</h5>
-        <ul>
-          <li>給定未來職位數（Jobs）或行業別目標，若自給自足率（本地人填補本地職位比）要達到 Z，需要多少勞動力與人口？</li>
-          <li>需要的遷移規模與年齡結構如何？住宅與公共服務要配多少？</li>
-        </ul>
-        <h5>核心輸入</h5>
-        <ul>
-          <li>職位基期與年增、自給自足比（或通勤比）、EA 率、失業率 → 勞動力需求轉換為本地人口需求。</li>
-          <li>可搭配住宅路徑，檢查是否會出現住屋缺口。</li>
-        </ul>
-        <h5>模型機制</h5>
-        <p>先算就業需求 $\\big(\\text{Jobs}\\times\\text{自給自足}\\big)$ → 反推所需勞動力 $/(1-\\text{失業率})$ → 以 EA 率轉回人口。若人口不足，模型以淨遷移補足；遷移年齡型通常偏年輕，會拉動出生稍升。</p>
-        <h5>虛構例子：城市 C（Tech Valley）</h5>
-        <ul>
-          <li>2026–2035 新增職位 +8,000；自給自足目標 0.90；失業率 3.5%；EA 率加權後 ≈ 0.76。</li>
-          <li>需要本地就業 $=8{,}000\\times 0.90=7{,}200$；對應勞動力 $=7{,}200/(1-0.035)\\approx 7{,}460$。</li>
-          <li>轉為人口 $=7{,}460/0.76\\approx 9{,}815$；平均分布十年 → 每年需新增人口 ≈ 980 人（多為 22–39 歲）。</li>
-          <li>若現行住宅路徑只能容納 +600 人/年，則需：① 加碼完工（Housing-led 結合），或 ② 降自給自足、允許通勤外溢；否則租金壓力與空屋率將失衡。</li>
-        </ul>
-
-        <hr/>
-        <h5>常見決策節點與指標</h5>
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
-          <thead>
-            <tr>
-              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">情境</th>
-              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">最常見觸發</th>
-              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">需要的關鍵輸入</th>
-              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">主要輸出</th>
-              <th style="text-align:left;border-bottom:1px solid #243472;padding:6px">風險/陷阱</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding:6px">BAU</td>
-              <td style="padding:6px">做基線或法定中期預測</td>
-              <td style="padding:6px">ASFR/ASMR、基準淨遷移</td>
-              <td style="padding:6px">人口/住戶/勞動力自然演進</td>
-              <td style="padding:6px">忽略已知政策會低估或高估需求</td>
-            </tr>
-            <tr>
-              <td style="padding:6px">Housing-led</td>
-              <td style="padding:6px">大量完工/社宅/更新</td>
-              <td style="padding:6px">完工/拆除、空屋率、HRR</td>
-              <td style="padding:6px">反推人口與遷移需求</td>
-              <td style="padding:6px">住屋有了、就業不足→通勤加劇</td>
-            </tr>
-            <tr>
-              <td style="padding:6px">Employment-led</td>
-              <td style="padding:6px">產業/園區/大型設施</td>
-              <td style="padding:6px">Jobs 路徑、自給自足、EA、失業率</td>
-              <td style="padding:6px">反推勞動力→人口→住房需求</td>
-              <td style="padding:6px">人進來了、住屋不足→租金/擁擠</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h5 style="margin-top:10px">監測/校準建議</h5>
-        <ul>
-          <li><b>守恆</b>：地方淨遷移加總要與國家/區域一致（避免「憑空生人」）。</li>
-          <li><b>回溯驗證</b>：用 10 年前的假設回推 5 年前觀測，檢查偏差（MALPE/MAPE）。</li>
-          <li><b>敏感度</b>：對 HRR、EA、空屋率、Jobs 路徑做 ±10% 測試，標出容量瓶頸（學校、醫療、運輸）。</li>
-        </ul>
-
-        <h5>小結（怎麼選情境？）</h5>
-        <ul>
-          <li>先用 BAU 當基線，確定「不作為」會到哪裡。</li>
-          <li>若政策以供屋為主（新市鎮、社宅、更新）→ 主跑 Housing-led，檢查「要引入多少人」與學齡/托育需求。</li>
-          <li>若政策以促產為主（園區、重大設施）→ 主跑 Employment-led，估「要補進多少人」與相對的住屋/交通承載。</li>
-          <li>多數實務會把兩者一起上鎖（Derived Forecast）：以遷移當調節閥，讓人口—住戶—住宅—就業一致，並看看哪個環節成了真正的瓶頸。</li>
-        </ul>
-      </div>
+      <div class="alert" id="narrText" style="max-height:420px; overflow:auto"></div>
     </div>
   </section>
 </main>
@@ -322,7 +212,7 @@ function syntheticBasePop(total){
   const s=w.reduce((a,b)=>a+b,0); return w.map(v=>Math.round(total*(v/s)));
 }
 function asfrProfile(scale=1){
-  const base=[0,0,0,0.02,0.075,0.095,0.07,0.035,0.01,0.002,0,0,0,0,0,0,0,0];
+  const base=[0,0,0,0.02,0.075,0.095,0.07,0.035,0.01,0.002,0,0,0,0,0,0,0,0,0];
   return base.map(v=>v*scale);
 }
 function asmrProfile(scale=1){
@@ -436,13 +326,13 @@ function plotAll(series){
 // =================== 公式解釋產生器 ===================
 function generateExplain(p, series){
   const t=series.year.at(-1);
-  const B='B_t=\\sum_{a=15}^{49}ASFR_{a,t}\\cdot FemalePop_{a,t}';
-  const D='D_{a,t}=ASMR_{a,t}\\cdot Pop_{a,t}';
+  const B='B_t=\sum_{a=15}^{49}ASFR_{a,t}\cdot FemalePop_{a,t}';
+  const D='D_{a,t}=ASMR_{a,t}\cdot Pop_{a,t}';
   const recur='Pop_{a+1,t+1}=Pop_{a,t}-D_{a,t}+M_{a,t}';
-  const HH='Households_t=\\sum_{a,s} HRR_{a,s,t}\\cdot Pop_{a,s,t}^{(private)}';
+  const HH='Households_t=\sum_{a,s} HRR_{a,s,t}\cdot Pop_{a,s,t}^{(private)}';
   const Dw='Dwellings_t=Households_t/(1-Vacancy_t)';
-  const LF='LabourForce_t=\\sum_{a,s} EA_{a,s,t}\\cdot Pop_{a,s,t}';
-  const Emp='Employed_t=LabourForce_t\\,(1-UnempRate_t)';
+  const LF='LabourForce_t=\sum_{a,s} EA_{a,s,t}\cdot Pop_{a,s,t}';
+  const Emp='Employed_t=LabourForce_t\,(1-UnempRate_t)';
 
   let logic='Population-led：給定生/死/遷，推導住戶/住宅/勞動力。';
   if(p.mode==='house') logic='Housing-led：給定完工/拆除與空屋率目標，反推住戶與人口，透過淨遷移配平。';
@@ -474,6 +364,121 @@ function dumpData(p, series){
   const out={ params:p, snapshot:{ year:series.year.at(-1), total:series.total.at(-1), households:series.households.at(-1), dwellings:series.dwellings.at(-1), labour:series.labour.at(-1), employed:series.employed.at(-1), jobs:series.jobs.at(-1), netMig:series.netMigAdj.at(-1) } };
   document.getElementById('dataDump').textContent = JSON.stringify(out, null, 2);
 }
+
+// 敘述總結（沿用你提供的長文；為精簡手機視窗，在 JS 中填入）
+const narrativeHTML = `
+<h3 style="margin-top:0">三種情境的敘述總結（依你的文字版）</h3>
+
+<h4>1) Population-led（BAU，現況延伸）</h4>
+<p><b>什麼時候會發生 / 何時使用：</b><br>
+當前沒有已拍板的重大住宅或就業計畫，或你想要一條對照基線，看看「如果什麼都不特別施作，人口會自己怎麼走」。<br>
+政策前期評估、總量門檻（學校、醫療量能）、與其他方案比較的 baseline。</p>
+<p><b>要回答的問題：</b><br>
+未來 10–20 年人口與年齡結構會怎麼變？出生、死亡、淨遷移各占多大比重？<br>
+在這條自然路徑下，住戶數、住宅需求、勞動力與就業缺口大概是多少？</p>
+<p><b>核心輸入：</b><br>
+年齡×性別基期人口、ASFR/ASMR（生/死假設）、基準淨遷移（可用歷史平均或短期趨勢）。<br>
+可選：戶主率（HRR）、經濟活動率（EA）、失業率，用來把人口「帶出」住戶/勞動力。</p>
+<p><b>模型機制：</b><br>
+先推人口（隊列分量法），再由人口派生住戶、住宅（以空屋率換算）與勞動力/就業；不強迫去滿足住宅或職位目標。</p>
+<p><b>虛構例子：城市 A（Greenfield）</b><br>
+基期人口 200,000；ASFR/ASMR 維持近五年均值；淨遷移 +300/年。<br>
+20 年後：總人口 ≈ 214,000（+7%）；65+ 比重由 15%→20%。<br>
+住戶數由 72,000→81,500；若空屋率 4%，對應住宅存量 ≈ 84,900。<br>
+勞動力 ≈ 112,000；按失業率 4%，就業 107,500。若本地職位 105,000，缺口小，通勤流量可吸收。</p>
+
+<hr>
+
+<h4>2) Housing-led（住宅主導）</h4>
+<p><b>什麼時候會發生 / 何時使用：</b><br>
+地方已核定或擬定住宅供給路徑（每年完工/拆除、社宅目標、空屋率目標），要評估「需要引入多少人口？年齡結構會怎麼改？」<br>
+都市擴張、新市鎮／重劃區、TOD 大量供給、更新後住屋淨增等。</p>
+<p><b>要回答的問題：</b><br>
+給定「每年 X 戶完工、空屋率 Y%」，相容的人口與住戶是多少？需要多少淨遷移才能「住得滿」？<br>
+這樣的人口會帶來什麼教育、托育、交通等衝擊？</p>
+<p><b>核心輸入：</b><br>
+住宅完工/拆除路徑、空屋率目標、HRR（或平均戶規模）→ 由住戶推人口。<br>
+其餘生/死率可用國家生命表庫；遷移年齡型（通常 20–39 歲為主）。</p>
+<p><b>模型機制：</b><br>
+先把住宅存量換成可容納住戶數（乘以 \(1-\text{空屋率}\)）。以 HRR 反推「應有的人口」。若「應有人口 − 模型人口」為正，模型會透過淨遷移↑（按年齡型分布）去配平。</p>
+<p><b>虛構例子：城市 B（Harbor New Town）</b><br>
+住宅政策：未來 10 年每年完工 1,200 戶，拆除 100；空屋率目標 3%。<br>
+HRR 帶出住戶增加 → 需人口約 +2,500 人/年 才能消化新增住屋（平均戶規模 2.2、含少量機構戶調整）。<br>
+模型以遷移年齡型（峰值 28 歲）引入年輕家庭 → 學前與小學需求上升；若職位未同步成長，就業需仰賴通勤或追加產業配置。</p>
+
+<hr>
+
+<h4>3) Employment-led（就業主導）</h4>
+<p><b>什麼時候會發生 / 何時使用：</b><br>
+已知或規劃中的產業/就業計畫（科學園區、資料中心、軍民合用基地、觀光園區擴張），要估算所需勞動力、人力來源與住宅需求。<br>
+區域經濟策略、招商選址、交通/通勤容量評估。</p>
+<p><b>要回答的問題：</b><br>
+給定未來職位數（Jobs）或行業別目標，若自給自足率（本地人填補本地職位比）要達到 Z，需要多少勞動力與人口？<br>
+需要的遷移規模與年齡結構如何？住宅與公共服務要配多少？</p>
+<p><b>核心輸入：</b><br>
+職位基期與年增、自給自足比（或通勤比）、EA 率、失業率 → 勞動力需求轉換為本地人口需求。<br>
+可搭配住宅路徑，檢查是否會出現住屋缺口。</p>
+<p><b>模型機制：</b><br>
+先算就業需求 \((\text{Jobs}\times\text{自給自足})\) → 反推所需勞動力 \(/\,(1-\text{失業率})\) → 以 EA 率轉回人口。若人口不足，模型以淨遷移補足；遷移年齡型通常偏年輕，會拉動出生稍升。</p>
+<p><b>虛構例子：城市 C（Tech Valley）</b><br>
+2026–2035 新增職位 +8,000；自給自足目標 0.90；失業率 3.5%；EA 率加權後 ≈ 0.76。<br>
+需要本地就業 \(=8{,}000\times0.90=7{,}200\)；對應勞動力 \(=7{,}200/(1-0.035)\approx7{,}460\)。<br>
+轉為人口 \(=7{,}460/0.76\approx9{,}815\)；平均分布十年 → 每年需新增人口 ≈ 980 人（多為 22–39 歲）。<br>
+若現行住宅路徑只能容納 +600 人/年，則需：① 加碼完工（Housing-led 結合），或 ② 降自給自足、允許通勤外溢；否則租金壓力與空屋率將失衡。</p>
+
+<hr>
+
+<h4>常見決策節點與指標</h4>
+<div style="overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:13px">
+  <thead>
+    <tr>
+      <th style="border-bottom:1px solid #2a356b;text-align:left;padding:6px">情境</th>
+      <th style="border-bottom:1px solid #2a356b;text-align:left;padding:6px">最常見觸發</th>
+      <th style="border-bottom:1px solid #2a356b;text-align:left;padding:6px">需要的關鍵輸入</th>
+      <th style="border-bottom:1px solid #2a356b;text-align:left;padding:6px">主要輸出</th>
+      <th style="border-bottom:1px solid #2a356b;text-align:left;padding:6px">風險/陷阱</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="padding:6px">BAU</td>
+      <td style="padding:6px">做基線或法定中期預測</td>
+      <td style="padding:6px">ASFR/ASMR、基準淨遷移</td>
+      <td style="padding:6px">人口/住戶/勞動力自然演進</td>
+      <td style="padding:6px">忽略已知政策會低估或高估需求</td>
+    </tr>
+    <tr>
+      <td style="padding:6px">Housing-led</td>
+      <td style="padding:6px">大量完工/社宅/更新</td>
+      <td style="padding:6px">完工/拆除、空屋率、HRR</td>
+      <td style="padding:6px">反推人口與遷移需求</td>
+      <td style="padding:6px">住屋有了、就業不足→通勤加劇</td>
+    </tr>
+    <tr>
+      <td style="padding:6px">Employment-led</td>
+      <td style="padding:6px">產業/園區/大型設施</td>
+      <td style="padding:6px">Jobs 路徑、自給自足、EA、失業率</td>
+      <td style="padding:6px">反推勞動力→人口→住房需求</td>
+      <td style="padding:6px">人進來了、住屋不足→租金/擁擠</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h4>監測/校準建議</h4>
+<ul>
+  <li>守恆：地方淨遷移加總要與國家/區域一致（避免「憑空生人」）。</li>
+  <li>回溯驗證：用 10 年前的假設回推 5 年前觀測，檢查偏差（MALPE/MAPE）。</li>
+  <li>敏感度：對 HRR、EA、空屋率、Jobs 路徑做 ±10% 測試，標出容量瓶頸（學校、醫療、運輸）。</li>
+</ul>
+
+<h4>小結（怎麼選情境？）</h4>
+<p>先用 BAU 當基線，確定「不作為」會到哪裡。<br>
+若政策以供屋為主（新市鎮、社宅、更新）→ 主跑 Housing-led，檢查「要引入多少人」與學齡/托育需求。<br>
+若政策以促產為主（園區、重大設施）→ 主跑 Employment-led，估「要補進多少人」與相對的住屋/交通承載。<br>
+多數實務會把兩者一起上鎖（Derived Forecast）：以遷移當調節閥，讓人口—住戶—住宅—就業一致，並看看哪個環節成了真正的瓶頸。</p>
+`;
 
 // =================== UI 綁定 ===================
 function applyPreset(key){
@@ -519,6 +524,7 @@ function getParams(){
 
 function runAll(){
   toggleFields(); const p=getParams(); const series=simulate(p); plotAll(series); generateExplain(p,series); dumpData(p,series);
+  document.getElementById('narrText').innerHTML = narrativeHTML;
 }
 
 function resetAll(){
